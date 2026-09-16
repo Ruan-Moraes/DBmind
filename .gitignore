@@ -1,0 +1,22 @@
+# Geral
+.env
+.DS_Store
+Thumbs.db
+
+# Node / Frontend
+node_modules/
+dist/
+.angular/
+
+# Java / Backend
+target/
+*.class
+*.jar
+*.war
+.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo

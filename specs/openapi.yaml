@@ -1,0 +1,28 @@
+openapi: 3.0.0
+info:
+  title: DBMind API
+  version: 1.0.0
+  description: Contrato de comunicação do DBMind guiado por SDD.
+paths:
+  /api/v1/audits:
+    post:
+      summary: Inicia uma auditoria sob demanda
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditRequest'
+      responses:
+        '202':
+          description: Auditoria iniciada
+components:
+  schemas:
+    AuditRequest:
+      type: object
+      properties:
+        connectionId:
+          type: string
+        databaseType:
+          type: string
+          enum: [POSTGRES, SQLSERVER]
