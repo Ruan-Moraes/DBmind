@@ -5,7 +5,11 @@
   "scripts": {
     "prepare": "husky install",
     "lint-staged": "lint-staged",
-    "dev:infra": "docker-compose up -d"
+    "dev:infra": "docker compose -f backend/docker-compose.yml up -d",
+    "start": "npm --prefix frontend start",
+    "build": "npm --prefix frontend run build",
+    "start:back": "dotnet run --project backend/src/DbMind.Api/DbMind.Api.csproj",
+    "test:back": "dotnet test backend/DbMind.sln"
   },
   "devDependencies": {
     "husky": "^8.0.3",

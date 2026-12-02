@@ -3,5 +3,5 @@ module.exports = {
     'npm run lint --prefix frontend',
     'npm run format --prefix frontend'
   ],
-  'backend/**/*.java': () => 'mvn spotless:check -f backend/pom.xml'
+  'backend/**/*.cs': () => 'dotnet format backend/DbMind.sln --verify-no-changes'
 };

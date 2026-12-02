@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DbMind.Infrastructure</RootNamespace>
+    <AssemblyName>DbMind.Infrastructure</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DbMind.Application\DbMind.Application.csproj" />
+    <ProjectReference Include="..\DbMind.Domain\DbMind.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Acesso direto a dados via ADO.NET e Dapper (Sem Entity Framework Core) -->
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.1" />
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+
+    <!-- AST SQL Parsers para o SQL Firewall (Pre-Flight Validation) -->
+    <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="170.28.0" />
+    <PackageReference Include="SqlParserCS" Version="0.5.3" />
+
+    <!-- Abstração de IA (.NET 10 / Microsoft.Extensions.AI) -->
+    <PackageReference Include="Microsoft.Extensions.AI" Version="9.3.0-preview.1.25161.3" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,44 @@
+services:
+  app-db:
+    image: postgres:16-alpine
+    container_name: dbmind-app-db
+    environment:
+      POSTGRES_USER: ${APP_DB_USER:-dbmind_admin}
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-dbmind_password}
+      POSTGRES_DB: ${APP_DB_NAME:-dbmind_app_db}
+    ports:
+      - "${APP_DB_PORT:-5435}:5432"
+    volumes:
+      - app_db_data:/var/lib/postgresql/data
+      - ./src/DbMind.Infrastructure/Persistence/Migrations/001_InitialSchema.sql:/docker-entrypoint-initdb.d/001_InitialSchema.sql:ro
+
+  target-sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: dbmind-target-sqlserver
+    environment:
+      ACCEPT_EULA: Y
+      MSSQL_SA_PASSWORD: "${TARGET_DB_PASSWORD:-Target_Password123!}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: dbmind-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports:
+      - "5672:5672"   # Porta do AMQP
+      - "15672:15672" # Painel de Gestão WEB
+
+  redis:
+    image: redis:7-alpine
+    container_name: dbmind-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+volumes:
+  app_db_data:
+  sqlserver_data:

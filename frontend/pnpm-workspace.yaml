@@ -1,0 +1,5 @@
+allowBuilds:
+  '@openapitools/openapi-generator-cli': false
+  cypress: false
+  esbuild: false
+  nice-napi: false

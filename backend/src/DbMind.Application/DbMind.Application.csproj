@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DbMind.Application</RootNamespace>
+    <AssemblyName>DbMind.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DbMind.Domain\DbMind.Domain.csproj" />
+  </ItemGroup>
+</Project>

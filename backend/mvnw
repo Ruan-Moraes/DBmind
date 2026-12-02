@@ -1,4 +1,0 @@
-#!/bin/sh
-# Maven Wrapper Script
-echo "Executing Maven Wrapper for DBMind..."
-mvn "$@"

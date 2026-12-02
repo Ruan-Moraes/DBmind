@@ -1,12 +1,129 @@
-openapi: 3.0.0
+openapi: 3.0.3
 info:
-  title: DBMind API
-  version: 1.0.0
-  description: Contrato de comunicação do DBMind guiado por SDD.
+  title: DBMind API (.NET 10)
+  version: 2.0.0
+  description: >
+    Contrato de comunicação do DBMind guiado por SDD (Spec-Driven Development).
+    Inclui isolamento Zero-Trust de credenciais, extração Schema-Only para IA e
+    validação Pre-Flight via AST no SQL Firewall.
 paths:
+  /api/v1/connections:
+    get:
+      summary: Lista conexões cadastradas (sem expor Connection Strings ou senhas)
+      operationId: listConnections
+      responses:
+        '200':
+          description: Lista de conexões com hosts mascarados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConnectionResponse'
+    post:
+      summary: Cadastra e criptografa uma nova conexão de banco de dados (AES-256-GCM)
+      operationId: registerConnection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterConnectionRequest'
+      responses:
+        '201':
+          description: Conexão testada, criptografada e persistida com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionResponse'
+        '400':
+          description: Parâmetros inválidos ou falha de conectividade inicial
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /api/v1/connections/test:
+    post:
+      summary: Testa a conectividade com o banco de dados alvo sem persistir nem apagar os dados do formulário
+      operationId: testConnection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterConnectionRequest'
+      responses:
+        '200':
+          description: Resultado do teste de conectividade e latência em ms
+
+  /api/v1/connections/{connectionId}/schema:
+    get:
+      summary: Extrai apenas metadados estruturais (Schema-Only DDL) sem dados nem credenciais
+      operationId: getSanitizedSchema
+      parameters:
+        - name: connectionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Metadados estruturais e DDL sanitizado prontos para o contexto da IA
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SanitizedSchemaResponse'
+
+  /api/v1/sql-firewall/validate:
+    post:
+      summary: Valida um script SQL na camada de aplicação via AST Parser (sem tocar no banco)
+      operationId: validateSqlPreFlight
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SqlValidationRequest'
+      responses:
+        '200':
+          description: Resultado da análise AST (diferenciando tabelas físicas e temporárias)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SqlValidationResponse'
+
+  /api/v1/ai-query/generate-and-execute:
+    post:
+      summary: >
+        Fluxo seguro completo: extrai Schema-Only, gera SQL às cegas via IA,
+        valida na AST (SQL Firewall) e executa via Dapper/ADO.NET.
+      operationId: generateAndExecuteAiSql
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiQueryExecutionRequest'
+      responses:
+        '200':
+          description: Script aprovado pelo SQL Firewall e executado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiQueryExecutionResponse'
+        '403':
+          description: Script bloqueado na camada de aplicação pelo SQL Firewall (Pre-Flight AST)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
   /api/v1/audits:
     post:
       summary: Inicia uma auditoria sob demanda
+      operationId: startAudit
       requestBody:
         required: true
         content:
@@ -16,13 +133,176 @@ paths:
       responses:
         '202':
           description: Auditoria iniciada
+
 components:
   schemas:
-    AuditRequest:
+    DatabaseType:
+      type: string
+      enum: [POSTGRES, SQLSERVER]
+
+    RegisterConnectionRequest:
       type: object
+      required: [name, databaseType, host, port, databaseName, username, password]
+      properties:
+        name:
+          type: string
+          example: "ERP Produção (SQL Server)"
+        databaseType:
+          $ref: '#/components/schemas/DatabaseType'
+        host:
+          type: string
+          example: "10.0.14.25"
+        port:
+          type: integer
+          example: 1433
+        databaseName:
+          type: string
+          example: "ErpCoreDb"
+        username:
+          type: string
+          example: "dbmind_readonly_auditor"
+        password:
+          type: string
+          format: password
+        encryptSsl:
+          type: boolean
+          default: true
+
+    ConnectionResponse:
+      type: object
+      required: [id, name, databaseType, maskedHost, databaseName, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        databaseType:
+          $ref: '#/components/schemas/DatabaseType'
+        maskedHost:
+          type: string
+          example: "10.0.***.***:1433"
+        databaseName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    SanitizedSchemaResponse:
+      type: object
+      required: [connectionId, databaseType, ddlContext, tableCount]
       properties:
         connectionId:
           type: string
+          format: uuid
         databaseType:
+          $ref: '#/components/schemas/DatabaseType'
+        ddlContext:
           type: string
-          enum: [POSTGRES, SQLSERVER]
+          description: DDL sintético contendo apenas estrutura de tabelas, colunas, PKs, FKs e índices.
+        tableCount:
+          type: integer
+
+    SqlValidationRequest:
+      type: object
+      required: [sqlScript, databaseType]
+      properties:
+        sqlScript:
+          type: string
+        databaseType:
+          $ref: '#/components/schemas/DatabaseType'
+
+    SqlFirewallViolationDto:
+      type: object
+      required: [code, message, line, column]
+      properties:
+        code:
+          type: string
+          example: "DROP_PHYSICAL_TABLE_FORBIDDEN"
+        message:
+          type: string
+        line:
+          type: integer
+        column:
+          type: integer
+
+    SqlValidationResponse:
+      type: object
+      required: [isApproved, databaseType, detectedTempTables, violations]
+      properties:
+        isApproved:
+          type: boolean
+        databaseType:
+          $ref: '#/components/schemas/DatabaseType'
+        detectedTempTables:
+          type: array
+          items:
+            type: string
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SqlFirewallViolationDto'
+
+    AiQueryExecutionRequest:
+      type: object
+      required: [connectionId, userPrompt]
+      properties:
+        connectionId:
+          type: string
+          format: uuid
+        userPrompt:
+          type: string
+          example: "Crie uma tabela temporária com o total de pedidos por cliente no último mês, consulte os 10 maiores e remova a tabela temporária ao final."
+        executeQuery:
+          type: boolean
+          default: true
+
+    AiQueryExecutionResponse:
+      type: object
+      required: [connectionId, generatedSql, firewallValidation, rowsAffected, data]
+      properties:
+        connectionId:
+          type: string
+          format: uuid
+        generatedSql:
+          type: string
+        firewallValidation:
+          $ref: '#/components/schemas/SqlValidationResponse'
+        rowsAffected:
+          type: integer
+        executionTimeMs:
+          type: number
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    AuditRequest:
+      type: object
+      required: [connectionId, databaseType]
+      properties:
+        connectionId:
+          type: string
+          format: uuid
+        databaseType:
+          $ref: '#/components/schemas/DatabaseType'
+
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SqlFirewallViolationDto'

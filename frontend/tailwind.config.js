@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class',
   content: [
     "./src/**/*.{html,ts}",
   ],
@@ -7,9 +8,9 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          light: '#f4f5f7',
-          DEFAULT: '#2c3e50',
-          dark: '#1a252f',
+          light: '#f8fafc',
+          DEFAULT: '#4f46e5',
+          dark: '#0f172a',
         }
       }
     },

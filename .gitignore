@@ -8,12 +8,16 @@ node_modules/
 dist/
 .angular/
 
-# Java / Backend
-target/
-*.class
-*.jar
-*.war
-.mvn/wrapper/maven-wrapper.jar
+# .NET 10 / Backend
+bin/
+obj/
+out/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
 
 # IDEs
 .idea/
